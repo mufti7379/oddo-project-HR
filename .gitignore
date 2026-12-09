@@ -22,3 +22,5 @@ pgdata/
 *.swo
 .DS_Store
 Thumbs.db
+/config/oddo.conf
+/config/odoo.tunnel.conf
