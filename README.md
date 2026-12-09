@@ -169,8 +169,8 @@ oddo-project1/
 ├── README.md
 ├── docker-compose.yml
 ├── config/
-│   ├── odoo.conf
-│   └── odoo.tunnel.conf
+│   ├── odoo.conf.example
+│   └── odoo.tunnel.conf.example
 ├── scripts/
 │   └── dev.sh
 └── addons/

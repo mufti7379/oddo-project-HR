@@ -18,8 +18,10 @@ ALL_MODULES="corp_base,corp_purchase_request,corp_asset_management,corp_hr_custo
 case "${1:-help}" in
   setup)
     [ -f .env ] || cp .env.example .env
+    [ -f config/odoo.conf ] || cp config/odoo.conf.example config/odoo.conf
+    [ -f config/odoo.tunnel.conf ] || cp config/odoo.tunnel.conf.example config/odoo.tunnel.conf
     mkdir -p backups
-    echo "Setup selesai. Edit .env bila perlu, lalu jalankan: ./scripts/dev.sh up"
+    echo "Setup selesai. Edit .env & config/odoo.conf bila perlu, lalu jalankan: ./scripts/dev.sh up"
     ;;
   up)
     docker compose up -d --build
