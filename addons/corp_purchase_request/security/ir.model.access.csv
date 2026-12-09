@@ -1,0 +1,7 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_corp_pr_user,corp.purchase.request.user,model_corp_purchase_request,corp_base.group_corp_user,1,1,1,1
+access_corp_pr_manager,corp.purchase.request.manager,model_corp_purchase_request,corp_base.group_corp_manager,1,1,1,1
+access_corp_pr_line_user,corp.purchase.request.line.user,model_corp_purchase_request_line,corp_base.group_corp_user,1,1,1,1
+access_corp_pr_line_manager,corp.purchase.request.line.manager,model_corp_purchase_request_line,corp_base.group_corp_manager,1,1,1,1
+access_corp_pr_reject_wizard,corp.pr.reject.wizard.approver,model_corp_pr_reject_wizard,corp_base.group_corp_approver,1,1,1,1
+access_corp_pr_create_po_wizard,corp.pr.create.po.wizard.manager,model_corp_pr_create_po_wizard,corp_base.group_corp_approver,1,1,1,1

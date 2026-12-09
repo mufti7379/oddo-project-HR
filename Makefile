@@ -1,0 +1,85 @@
+.PHONY: help setup build up down restart logs ps stats tools-up tools-down init-db upgrade upgrade-all shell psql backup-db
+
+-include .env
+export
+
+DB_NAME ?= corp_dev
+ALL_MODULES := corp_base,corp_purchase_request,corp_asset_management,corp_hr_custom
+MODULE ?= corp_base
+
+help:
+	@echo "Odoo 18 Corporate Suite - Perintah Development (MX Linux / 8GB RAM)"
+	@echo ""
+	@echo "  make setup                  Salin .env.example -> .env & buat folder backups"
+	@echo "  make build                  Build image Odoo 18 dev (dengan watchdog)"
+	@echo "  make up                     Jalankan Odoo + PostgreSQL 16 (hemat RAM)"
+	@echo "  make down                   Hentikan seluruh container"
+	@echo "  make restart                Restart container Odoo"
+	@echo "  make logs                   Pantau log Odoo secara realtime"
+	@echo "  make stats                  Cek konsumsi RAM & CPU container"
+	@echo "  make tools-up               Nyalakan Adminer (port 8080) saat dibutuhkan"
+	@echo "  make tools-down             Matikan Adminer untuk hemat RAM"
+	@echo "  make init-db                Buat DB $(DB_NAME) & install 4 modul custom"
+	@echo "  make upgrade MODULE=<nama>  Upgrade modul tertentu (default: corp_base)"
+	@echo "  make upgrade-all            Upgrade semua 4 modul custom"
+	@echo "  make shell                  Buka Odoo Python shell"
+	@echo "  make psql                   Masuk ke PostgreSQL CLI"
+	@echo "  make backup-db              Backup database ke ./backups/"
+
+setup:
+	@test -f .env || cp .env.example .env
+	@mkdir -p backups
+	@echo "Setup selesai. Silakan cek file .env lalu jalankan: make up"
+
+build:
+	docker compose build
+
+up:
+	docker compose up -d
+
+down:
+	docker compose --profile tools down
+
+restart:
+	docker compose restart odoo
+
+logs:
+	docker compose logs -f --tail=100 odoo
+
+ps:
+	docker compose ps
+
+stats:
+	docker stats --no-stream
+
+tools-up:
+	docker compose --profile tools up -d adminer
+	@echo "Adminer berjalan di http://localhost:$${ADMINER_PORT:-8080}"
+
+tools-down:
+	docker compose --profile tools stop adminer
+	docker compose --profile tools rm -f adminer
+
+init-db:
+	docker compose exec odoo odoo -d $(DB_NAME) -i $(ALL_MODULES) --without-demo=all --stop-after-init
+	docker compose restart odoo
+	@echo "Database $(DB_NAME) siap dengan 4 modul Corporate Suite terpasang!"
+
+upgrade:
+	docker compose exec odoo odoo -d $(DB_NAME) -u $(MODULE) --stop-after-init
+	docker compose restart odoo
+
+upgrade-all:
+	docker compose exec odoo odoo -d $(DB_NAME) -u $(ALL_MODULES) --stop-after-init
+	docker compose restart odoo
+
+shell:
+	docker compose exec odoo odoo shell -d $(DB_NAME)
+
+psql:
+	docker compose exec db psql -U $${POSTGRES_USER:-odoo} -d $(DB_NAME)
+
+backup-db:
+	@mkdir -p backups
+	docker compose exec -T db pg_dump -U $${POSTGRES_USER:-odoo} -Fc $(DB_NAME) > backups/$(DB_NAME)_$$(date +%Y%m%d_%H%M%S).dump
+	@echo "Backup tersimpan di folder backups/"

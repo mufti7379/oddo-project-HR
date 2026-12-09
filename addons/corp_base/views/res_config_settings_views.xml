@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_corp_base" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.corp.base</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app data-string="Corporate Suite" string="Corporate Suite" name="corp_base" groups="corp_base.group_corp_admin">
+                    <block title="Audit &amp; Kepatuhan" name="corp_audit_settings">
+                        <setting string="Corporate Audit Log" help="Simpan rekam jejak otomatis untuk approval, penolakan, peminjaman aset, dan konversi PO.">
+                            <field name="corp_enable_audit_log"/>
+                        </setting>
+                    </block>
+                    <block title="Parameter Operasional Default" name="corp_default_params">
+                        <setting string="Ambang Batas Approval Level 2 PR" help="Dipakai jika tidak ada aturan yang cocok di Approval Matrix.">
+                            <field name="corp_pr_level2_threshold"/>
+                        </setting>
+                        <setting string="Tarif Lembur Default per Jam" help="Tarif dasar per jam untuk modul HR Lembur Custom.">
+                            <field name="corp_overtime_hourly_rate"/>
+                        </setting>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+</odoo>

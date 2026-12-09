@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_corp_asset_assignment_list" model="ir.ui.view">
+        <field name="name">corp.asset.assignment.list</field>
+        <field name="model">corp.asset.assignment</field>
+        <field name="arch" type="xml">
+            <list string="Serah Terima Aset">
+                <field name="name"/>
+                <field name="asset_id"/>
+                <field name="employee_id"/>
+                <field name="date_assigned"/>
+                <field name="expected_return_date"/>
+                <field name="actual_return_date"/>
+                <field name="state" widget="badge" decoration-info="state == 'active'" decoration-success="state == 'returned'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_corp_asset_assignment_form" model="ir.ui.view">
+        <field name="name">corp.asset.assignment.form</field>
+        <field name="model">corp.asset.assignment</field>
+        <field name="arch" type="xml">
+            <form string="Serah Terima Aset">
+                <header>
+                    <button name="action_handover" type="object" string="Konfirmasi Serah Terima" class="oe_highlight" groups="corp_base.group_corp_approver" invisible="state != 'draft'"/>
+                    <button name="action_return" type="object" string="Catat Pengembalian" class="oe_highlight" groups="corp_base.group_corp_approver" invisible="state != 'active'"/>
+                    <button name="action_cancel" type="object" string="Batalkan" invisible="state != 'draft'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,active,returned"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="asset_id" domain="[('state', '=', 'available')]" readonly="state != 'draft'"/>
+                            <field name="employee_id" readonly="state != 'draft'"/>
+                            <field name="condition_out" readonly="state != 'draft'"/>
+                        </group>
+                        <group>
+                            <field name="date_assigned" readonly="state != 'draft'"/>
+                            <field name="expected_return_date" readonly="state not in ('draft', 'active')"/>
+                            <field name="actual_return_date"/>
+                            <field name="condition_in" invisible="state == 'draft'" readonly="state != 'active'"/>
+                        </group>
+                    </group>
+                    <group string="Catatan Serah Terima">
+                        <field name="notes" nolabel="1" placeholder="Nomor berita acara, aksesori yang disertakan, dll..."/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_corp_asset_assignment" model="ir.actions.act_window">
+        <field name="name">Peminjaman &amp; Serah Terima</field>
+        <field name="res_model">corp.asset.assignment</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem
+        id="menu_corp_asset_assignment"
+        name="Peminjaman / Serah Terima"
+        parent="menu_corp_asset_root"
+        action="action_corp_asset_assignment"
+        sequence="20"
+        groups="corp_base.group_corp_user"
+    />
+</odoo>

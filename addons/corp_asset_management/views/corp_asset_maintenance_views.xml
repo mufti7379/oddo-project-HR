@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_corp_asset_maintenance_list" model="ir.ui.view">
+        <field name="name">corp.asset.maintenance.list</field>
+        <field name="model">corp.asset.maintenance</field>
+        <field name="arch" type="xml">
+            <list string="Maintenance Aset">
+                <field name="name"/>
+                <field name="asset_id"/>
+                <field name="maintenance_type"/>
+                <field name="date_scheduled"/>
+                <field name="date_completed"/>
+                <field name="vendor_name"/>
+                <field name="cost" widget="monetary" sum="Total Biaya"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="state" widget="badge" decoration-warning="state == 'in_progress'" decoration-success="state == 'done'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_corp_asset_maintenance_form" model="ir.ui.view">
+        <field name="name">corp.asset.maintenance.form</field>
+        <field name="model">corp.asset.maintenance</field>
+        <field name="arch" type="xml">
+            <form string="Maintenance Aset">
+                <header>
+                    <button name="action_start" type="object" string="Mulai Maintenance" class="oe_highlight" groups="corp_base.group_corp_approver" invisible="state != 'scheduled'"/>
+                    <button name="action_done" type="object" string="Selesai" class="oe_highlight" groups="corp_base.group_corp_approver" invisible="state != 'in_progress'"/>
+                    <button name="action_cancel" type="object" string="Batalkan" invisible="state in ('done', 'cancelled')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="scheduled,in_progress,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="asset_id" readonly="state != 'scheduled'"/>
+                            <field name="maintenance_type" readonly="state != 'scheduled'"/>
+                            <field name="vendor_name" readonly="state == 'done'"/>
+                        </group>
+                        <group>
+                            <field name="date_scheduled" readonly="state != 'scheduled'"/>
+                            <field name="date_completed"/>
+                            <field name="cost" widget="monetary" readonly="state == 'done'"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Deskripsi Pekerjaan">
+                            <field name="description" readonly="state == 'done'" placeholder="Rincian kerusakan atau jadwal servis preventif..."/>
+                        </page>
+                        <page string="Hasil Perbaikan">
+                            <field name="resolution_notes" readonly="state == 'done'" placeholder="Tindakan yang dilakukan, komponen yang diganti..."/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_corp_asset_maintenance" model="ir.actions.act_window">
+        <field name="name">Maintenance Aset</field>
+        <field name="res_model">corp.asset.maintenance</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem
+        id="menu_corp_asset_maintenance"
+        name="Maintenance &amp; Perbaikan"
+        parent="menu_corp_asset_root"
+        action="action_corp_asset_maintenance"
+        sequence="30"
+        groups="corp_base.group_corp_user"
+    />
+</odoo>

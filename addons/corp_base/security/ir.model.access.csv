@@ -1,0 +1,8 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_corp_cost_center_user,corp.cost.center.user,model_corp_cost_center,group_corp_user,1,0,0,0
+access_corp_cost_center_manager,corp.cost.center.manager,model_corp_cost_center,group_corp_manager,1,1,1,0
+access_corp_cost_center_admin,corp.cost.center.admin,model_corp_cost_center,group_corp_admin,1,1,1,1
+access_corp_approval_rule_user,corp.approval.rule.user,model_corp_approval_rule,group_corp_user,1,0,0,0
+access_corp_approval_rule_admin,corp.approval.rule.admin,model_corp_approval_rule,group_corp_admin,1,1,1,1
+access_corp_audit_log_manager,corp.audit.log.manager,model_corp_audit_log,group_corp_manager,1,0,0,0
+access_corp_audit_log_admin,corp.audit.log.admin,model_corp_audit_log,group_corp_admin,1,0,1,0

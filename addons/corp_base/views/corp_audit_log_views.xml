@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_corp_audit_log_list" model="ir.ui.view">
+        <field name="name">corp.audit.log.list</field>
+        <field name="model">corp.audit.log</field>
+        <field name="arch" type="xml">
+            <list string="Audit Log" create="0" edit="0" delete="0">
+                <field name="timestamp"/>
+                <field name="action" widget="badge"/>
+                <field name="res_ref"/>
+                <field name="name"/>
+                <field name="model_name" optional="show"/>
+                <field name="user_id" widget="many2one_avatar_user"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_corp_audit_log_form" model="ir.ui.view">
+        <field name="name">corp.audit.log.form</field>
+        <field name="model">corp.audit.log</field>
+        <field name="arch" type="xml">
+            <form string="Audit Log" create="0" edit="0" delete="0">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="action"/>
+                            <field name="timestamp"/>
+                            <field name="user_id"/>
+                        </group>
+                        <group>
+                            <field name="model_name"/>
+                            <field name="res_id"/>
+                            <field name="res_ref"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <group string="Detail Catatan">
+                        <field name="notes" nolabel="1"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_corp_audit_log_search" model="ir.ui.view">
+        <field name="name">corp.audit.log.search</field>
+        <field name="model">corp.audit.log</field>
+        <field name="arch" type="xml">
+            <search string="Cari Audit Log">
+                <field name="name"/>
+                <field name="res_ref"/>
+                <field name="model_name"/>
+                <field name="user_id"/>
+                <group expand="0" string="Group By">
+                    <filter name="group_action" string="Aksi" context="{'group_by': 'action'}"/>
+                    <filter name="group_model" string="Model" context="{'group_by': 'model_name'}"/>
+                    <filter name="group_user" string="Pengguna" context="{'group_by': 'user_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_corp_audit_log" model="ir.actions.act_window">
+        <field name="name">Audit Log</field>
+        <field name="res_model">corp.audit.log</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem
+        id="menu_corp_audit_log"
+        name="Audit Log"
+        parent="menu_corp_config"
+        action="action_corp_audit_log"
+        sequence="30"
+        groups="corp_base.group_corp_manager"
+    />
+</odoo>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="rule_corp_pr_multi_company" model="ir.rule">
+            <field name="name">Purchase Request: Multi-Company</field>
+            <field name="model_id" ref="model_corp_purchase_request"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="rule_corp_pr_own_user" model="ir.rule">
+            <field name="name">Purchase Request: User Lihat Pengajuan Sendiri</field>
+            <field name="model_id" ref="model_corp_purchase_request"/>
+            <field name="groups" eval="[(4, ref('corp_base.group_corp_user'))]"/>
+            <field name="domain_force">[('requester_id', '=', user.id)]</field>
+        </record>
+
+        <record id="rule_corp_pr_approver_all" model="ir.rule">
+            <field name="name">Purchase Request: Approver/Manager Lihat Semua</field>
+            <field name="model_id" ref="model_corp_purchase_request"/>
+            <field name="groups" eval="[(4, ref('corp_base.group_corp_approver'))]"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+        </record>
+    </data>
+</odoo>

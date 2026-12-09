@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_corp_pr_reject_wizard_form" model="ir.ui.view">
+        <field name="name">corp.pr.reject.wizard.form</field>
+        <field name="model">corp.pr.reject.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Tolak Purchase Request">
+                <group>
+                    <field name="request_id" readonly="1"/>
+                    <field name="reason" placeholder="Jelaskan alasan penolakan pengajuan ini..."/>
+                </group>
+                <footer>
+                    <button name="action_confirm_reject" type="object" string="Konfirmasi Tolak" class="btn-danger"/>
+                    <button string="Batal" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

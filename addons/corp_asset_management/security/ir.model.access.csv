@@ -1,0 +1,12 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_corp_asset_category_user,corp.asset.category.user,model_corp_asset_category,corp_base.group_corp_user,1,0,0,0
+access_corp_asset_category_manager,corp.asset.category.manager,model_corp_asset_category,corp_base.group_corp_manager,1,1,1,1
+access_corp_asset_user,corp.asset.user,model_corp_asset,corp_base.group_corp_user,1,0,0,0
+access_corp_asset_approver,corp.asset.approver,model_corp_asset,corp_base.group_corp_approver,1,1,1,0
+access_corp_asset_manager,corp.asset.manager,model_corp_asset,corp_base.group_corp_manager,1,1,1,1
+access_corp_asset_assignment_user,corp.asset.assignment.user,model_corp_asset_assignment,corp_base.group_corp_user,1,0,0,0
+access_corp_asset_assignment_approver,corp.asset.assignment.approver,model_corp_asset_assignment,corp_base.group_corp_approver,1,1,1,0
+access_corp_asset_assignment_manager,corp.asset.assignment.manager,model_corp_asset_assignment,corp_base.group_corp_manager,1,1,1,1
+access_corp_asset_maintenance_user,corp.asset.maintenance.user,model_corp_asset_maintenance,corp_base.group_corp_user,1,0,0,0
+access_corp_asset_maintenance_approver,corp.asset.maintenance.approver,model_corp_asset_maintenance,corp_base.group_corp_approver,1,1,1,0
+access_corp_asset_maintenance_manager,corp.asset.maintenance.manager,model_corp_asset_maintenance,corp_base.group_corp_manager,1,1,1,1

@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- Default Cost Centers -->
+        <record id="cost_center_it" model="corp.cost.center">
+            <field name="code">CC-IT</field>
+            <field name="name">Information Technology</field>
+            <field name="budget_limit">50000000</field>
+        </record>
+        <record id="cost_center_ops" model="corp.cost.center">
+            <field name="code">CC-OPS</field>
+            <field name="name">Operasional</field>
+            <field name="budget_limit">100000000</field>
+        </record>
+        <record id="cost_center_hr" model="corp.cost.center">
+            <field name="code">CC-HR</field>
+            <field name="name">Human Resources &amp; GA</field>
+            <field name="budget_limit">40000000</field>
+        </record>
+        <record id="cost_center_fin" model="corp.cost.center">
+            <field name="code">CC-FIN</field>
+            <field name="name">Finance &amp; Accounting</field>
+            <field name="budget_limit">30000000</field>
+        </record>
+
+        <!-- Default Approval Rules -->
+        <record id="approval_rule_pr_standard" model="corp.approval.rule">
+            <field name="name">PR Standar (&lt;= 10 Juta - Level 1)</field>
+            <field name="sequence">10</field>
+            <field name="document_type">purchase_request</field>
+            <field name="min_amount">0</field>
+            <field name="max_amount">10000000</field>
+            <field name="approver_level1_id" ref="base.user_admin"/>
+            <field name="require_level2" eval="False"/>
+        </record>
+        <record id="approval_rule_pr_high" model="corp.approval.rule">
+            <field name="name">PR Nilai Tinggi (&gt; 10 Juta - Level 1 &amp; 2)</field>
+            <field name="sequence">20</field>
+            <field name="document_type">purchase_request</field>
+            <field name="min_amount">10000001</field>
+            <field name="max_amount">0</field>
+            <field name="approver_level1_id" ref="base.user_admin"/>
+            <field name="require_level2" eval="True"/>
+            <field name="approver_level2_id" ref="base.user_admin"/>
+        </record>
+    </data>
+</odoo>

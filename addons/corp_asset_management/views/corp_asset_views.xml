@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_corp_asset_list" model="ir.ui.view">
+        <field name="name">corp.asset.list</field>
+        <field name="model">corp.asset</field>
+        <field name="arch" type="xml">
+            <list string="Daftar Aset" decoration-warning="state == 'maintenance'" decoration-muted="state == 'retired'">
+                <field name="code"/>
+                <field name="name"/>
+                <field name="category_id"/>
+                <field name="serial_number"/>
+                <field name="cost_center_id"/>
+                <field name="current_employee_id"/>
+                <field name="condition" widget="badge" decoration-success="condition == 'good'" decoration-warning="condition in ('fair', 'poor')" decoration-danger="condition == 'damaged'"/>
+                <field name="next_maintenance_date"/>
+                <field name="state" widget="badge" decoration-success="state == 'available'" decoration-info="state == 'assigned'" decoration-warning="state == 'maintenance'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_corp_asset_kanban" model="ir.ui.view">
+        <field name="name">corp.asset.kanban</field>
+        <field name="model">corp.asset</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state">
+                <field name="code"/>
+                <field name="name"/>
+                <field name="category_id"/>
+                <field name="current_employee_id"/>
+                <field name="condition"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="fw-bold fs-6">
+                            <field name="code"/> - <field name="name"/>
+                        </div>
+                        <div class="text-muted small">
+                            <field name="category_id"/>
+                        </div>
+                        <div class="mt-2 d-flex justify-content-between align-items-center">
+                            <field name="current_employee_id"/>
+                            <field name="condition" widget="badge"/>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_corp_asset_form" model="ir.ui.view">
+        <field name="name">corp.asset.form</field>
+        <field name="model">corp.asset</field>
+        <field name="arch" type="xml">
+            <form string="Aset Perusahaan">
+                <header>
+                    <button name="action_set_retired" type="object" string="Nonaktifkan (Afkir)" groups="corp_base.group_corp_manager" invisible="state in ('assigned', 'retired')"/>
+                    <button name="action_set_available" type="object" string="Aktifkan Kembali" class="oe_highlight" groups="corp_base.group_corp_manager" invisible="state != 'retired'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="available,assigned,maintenance,retired"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_assignments" type="object" class="oe_stat_button" icon="fa-exchange">
+                            <field name="assignment_count" widget="statinfo" string="Peminjaman"/>
+                        </button>
+                        <button name="action_view_maintenances" type="object" class="oe_stat_button" icon="fa-wrench">
+                            <field name="maintenance_count" widget="statinfo" string="Maintenance"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1>
+                            <field name="name" placeholder="Contoh: ThinkPad X1 Carbon Gen 11"/>
+                        </h1>
+                        <div class="text-muted">
+                            <field name="code"/>
+                        </div>
+                    </div>
+                    <group>
+                        <group string="Identitas Aset">
+                            <field name="category_id"/>
+                            <field name="serial_number"/>
+                            <field name="cost_center_id"/>
+                            <field name="location"/>
+                            <field name="current_employee_id"/>
+                        </group>
+                        <group string="Perolehan &amp; Kondisi">
+                            <field name="purchase_date"/>
+                            <field name="purchase_value" widget="monetary"/>
+                            <field name="warranty_end_date"/>
+                            <field name="condition"/>
+                            <field name="next_maintenance_date"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Spesifikasi &amp; Catatan">
+                            <field name="notes" placeholder="Detail spesifikasi teknis, kelengkapan aksesori, dll..."/>
+                        </page>
+                        <page string="Riwayat Peminjaman">
+                            <field name="assignment_ids" readonly="1">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="employee_id"/>
+                                    <field name="date_assigned"/>
+                                    <field name="actual_return_date"/>
+                                    <field name="state" widget="badge"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Riwayat Maintenance">
+                            <field name="maintenance_ids" readonly="1">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="maintenance_type"/>
+                                    <field name="date_scheduled"/>
+                                    <field name="date_completed"/>
+                                    <field name="cost" widget="monetary"/>
+                                    <field name="state" widget="badge"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_corp_asset_search" model="ir.ui.view">
+        <field name="name">corp.asset.search</field>
+        <field name="model">corp.asset</field>
+        <field name="arch" type="xml">
+            <search string="Cari Aset">
+                <field name="code"/>
+                <field name="name"/>
+                <field name="serial_number"/>
+                <field name="current_employee_id"/>
+                <field name="category_id"/>
+                <filter name="available" string="Tersedia" domain="[('state', '=', 'available')]"/>
+                <filter name="assigned" string="Sedang Dipinjam" domain="[('state', '=', 'assigned')]"/>
+                <filter name="maintenance" string="Dalam Maintenance" domain="[('state', '=', 'maintenance')]"/>
+                <group expand="0" string="Group By">
+                    <filter name="group_cat" string="Kategori" context="{'group_by': 'category_id'}"/>
+                    <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                    <filter name="group_cc" string="Cost Center" context="{'group_by': 'cost_center_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_corp_asset" model="ir.actions.act_window">
+        <field name="name">Daftar Aset</field>
+        <field name="res_model">corp.asset</field>
+        <field name="view_mode">list,kanban,form</field>
+    </record>
+
+    <menuitem
+        id="menu_corp_asset_list"
+        name="Daftar Aset"
+        parent="menu_corp_asset_root"
+        action="action_corp_asset"
+        sequence="10"
+        groups="corp_base.group_corp_user"
+    />
+</odoo>

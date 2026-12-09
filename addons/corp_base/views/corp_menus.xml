@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Root App Menu untuk Corporate Suite -->
+    <menuitem
+        id="menu_corp_root"
+        name="Corporate Suite"
+        sequence="5"
+        groups="corp_base.group_corp_user"
+    />
+
+    <!-- Menu Konfigurasi -->
+    <menuitem
+        id="menu_corp_config"
+        name="Konfigurasi"
+        parent="menu_corp_root"
+        sequence="90"
+        groups="corp_base.group_corp_manager"
+    />
+</odoo>

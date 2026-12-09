@@ -1,0 +1,7 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_corp_hr_leave_user,corp.hr.leave.user,model_corp_hr_leave_request,corp_base.group_corp_user,1,1,1,1
+access_corp_hr_leave_manager,corp.hr.leave.manager,model_corp_hr_leave_request,corp_base.group_corp_manager,1,1,1,1
+access_corp_hr_overtime_user,corp.hr.overtime.user,model_corp_hr_overtime,corp_base.group_corp_user,1,1,1,1
+access_corp_hr_overtime_manager,corp.hr.overtime.manager,model_corp_hr_overtime,corp_base.group_corp_manager,1,1,1,1
+access_corp_hr_slip_user,corp.hr.slip.user,model_corp_hr_monthly_slip,corp_base.group_corp_user,1,0,0,0
+access_corp_hr_slip_manager,corp.hr.slip.manager,model_corp_hr_monthly_slip,corp_base.group_corp_manager,1,1,1,1

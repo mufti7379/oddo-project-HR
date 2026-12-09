@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_corp_approval_rule_list" model="ir.ui.view">
+        <field name="name">corp.approval.rule.list</field>
+        <field name="model">corp.approval.rule</field>
+        <field name="arch" type="xml">
+            <list string="Approval Matrix">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="document_type"/>
+                <field name="min_amount" widget="monetary"/>
+                <field name="max_amount" widget="monetary"/>
+                <field name="approver_level1_id" widget="many2one_avatar_user"/>
+                <field name="require_level2"/>
+                <field name="approver_level2_id" widget="many2one_avatar_user"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_corp_approval_rule_form" model="ir.ui.view">
+        <field name="name">corp.approval.rule.form</field>
+        <field name="model">corp.approval.rule</field>
+        <field name="arch" type="xml">
+            <form string="Approval Rule">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="document_type"/>
+                            <field name="sequence"/>
+                            <field name="active"/>
+                        </group>
+                        <group>
+                            <field name="min_amount" widget="monetary"/>
+                            <field name="max_amount" widget="monetary"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <group string="Pejabat Penyetuju">
+                        <group>
+                            <field name="approver_level1_id"/>
+                        </group>
+                        <group>
+                            <field name="require_level2"/>
+                            <field name="approver_level2_id" invisible="not require_level2" required="require_level2"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_corp_approval_rule" model="ir.actions.act_window">
+        <field name="name">Approval Matrix</field>
+        <field name="res_model">corp.approval.rule</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem
+        id="menu_corp_approval_rule"
+        name="Approval Matrix"
+        parent="menu_corp_config"
+        action="action_corp_approval_rule"
+        sequence="20"
+        groups="corp_base.group_corp_admin"
+    />
+</odoo>

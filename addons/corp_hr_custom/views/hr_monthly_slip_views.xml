@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_corp_hr_monthly_slip_list" model="ir.ui.view">
+        <field name="name">corp.hr.monthly.slip.list</field>
+        <field name="model">corp.hr.monthly.slip</field>
+        <field name="arch" type="xml">
+            <list string="Slip Bulanan">
+                <field name="name"/>
+                <field name="employee_id"/>
+                <field name="period_start"/>
+                <field name="period_end"/>
+                <field name="overtime_hours"/>
+                <field name="overtime_amount" widget="monetary"/>
+                <field name="net_salary" widget="monetary" sum="Total THP"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="state" widget="badge" decoration-info="state == 'confirmed'" decoration-success="state == 'paid'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_corp_hr_monthly_slip_form" model="ir.ui.view">
+        <field name="name">corp.hr.monthly.slip.form</field>
+        <field name="model">corp.hr.monthly.slip</field>
+        <field name="arch" type="xml">
+            <form string="Slip Ringkasan Bulanan">
+                <header>
+                    <button name="action_compute_sheet" type="object" string="Hitung Lembur &amp; Cuti" groups="corp_base.group_corp_manager" invisible="state != 'draft'"/>
+                    <button name="action_confirm" type="object" string="Konfirmasi Slip" class="oe_highlight" groups="corp_base.group_corp_manager" invisible="state != 'draft'"/>
+                    <button name="action_mark_paid" type="object" string="Tandai Dibayarkan" class="oe_highlight" groups="corp_base.group_corp_manager" invisible="state != 'confirmed'"/>
+                    <button name="action_cancel" type="object" string="Batalkan" groups="corp_base.group_corp_manager" invisible="state in ('paid', 'cancelled')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,confirmed,paid"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group string="Identitas">
+                            <field name="employee_id" readonly="state != 'draft'"/>
+                            <field name="department_id"/>
+                            <field name="period_start" readonly="state != 'draft'"/>
+                            <field name="period_end" readonly="state != 'draft'"/>
+                        </group>
+                        <group string="Ringkasan Kehadiran &amp; Lembur">
+                            <field name="overtime_hours"/>
+                            <field name="overtime_amount" widget="monetary"/>
+                            <field name="leave_days"/>
+                            <field name="unpaid_leave_days"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                    </group>
+                    <group string="Komponen Penghasilan">
+                        <group>
+                            <field name="base_salary" widget="monetary" readonly="state != 'draft'"/>
+                            <field name="fixed_allowance" widget="monetary" readonly="state != 'draft'"/>
+                        </group>
+                        <group>
+                            <field name="deductions" widget="monetary" readonly="state != 'draft'"/>
+                            <field name="net_salary" widget="monetary" class="fw-bold"/>
+                        </group>
+                    </group>
+                    <group string="Catatan">
+                        <field name="notes" nolabel="1" readonly="state == 'paid'"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_corp_hr_monthly_slip" model="ir.actions.act_window">
+        <field name="name">Slip Ringkasan Bulanan</field>
+        <field name="res_model">corp.hr.monthly.slip</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem
+        id="menu_corp_hr_slip"
+        name="Slip Ringkasan Bulanan"
+        parent="menu_corp_hr_root"
+        action="action_corp_hr_monthly_slip"
+        sequence="30"
+        groups="corp_base.group_corp_user"
+    />
+</odoo>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_corp_pr_create_po_wizard_form" model="ir.ui.view">
+        <field name="name">corp.pr.create.po.wizard.form</field>
+        <field name="model">corp.pr.create.po.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Konversi ke Purchase Order (RFQ)">
+                <group>
+                    <field name="request_id" readonly="1"/>
+                    <field name="partner_id"/>
+                    <field name="date_order"/>
+                </group>
+                <footer>
+                    <button name="action_create_po" type="object" string="Buat Purchase Order" class="btn-primary"/>
+                    <button string="Batal" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,104 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: ${COMPOSE_PROJECT_NAME:-corp_odoo18}_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-postgres}
+      POSTGRES_USER: ${POSTGRES_USER:-odoo}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-odoo_dev_password_change_me}
+      PGDATA: /var/lib/postgresql/data/pgdata
+    # Tuning PostgreSQL khusus dev laptop RAM 8GB & CPU dual-core (i5-4300U)
+    command:
+      - postgres
+      - -c
+      - shared_buffers=256MB
+      - -c
+      - effective_cache_size=768MB
+      - -c
+      - work_mem=8MB
+      - -c
+      - maintenance_work_mem=64MB
+      - -c
+      - max_connections=60
+      - -c
+      - checkpoint_completion_target=0.9
+      - -c
+      - random_page_cost=1.1
+      - -c
+      - log_min_duration_statement=1000
+    volumes:
+      - odoo-db-data:/var/lib/postgresql/data/pgdata
+    mem_limit: ${POSTGRES_MEM_LIMIT:-1024m}
+    cpus: ${POSTGRES_CPU_LIMIT:-1.5}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-odoo} -d ${POSTGRES_DB:-postgres}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - odoo-net
+
+  odoo:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: corp-odoo18-dev:latest
+    container_name: ${COMPOSE_PROJECT_NAME:-corp_odoo18}_app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${ODOO_PORT:-8069}:8069"
+      - "127.0.0.1:${ODOO_LONGPOLLING_PORT:-8072}:8072"
+    environment:
+      HOST: db
+      PORT: 5432
+      USER: ${POSTGRES_USER:-odoo}
+      PASSWORD: ${POSTGRES_PASSWORD:-odoo_dev_password_change_me}
+    # Mode development: reload otomatis saat ubah Python/XML/QWeb
+    command: ["--dev=reload,qweb,werkzeug,xml"]
+    volumes:
+      - odoo-web-data:/var/lib/odoo
+      - ./config:/etc/odoo:ro
+      - ./addons:/mnt/extra-addons
+      - ./backups:/mnt/backups
+    mem_limit: ${ODOO_MEM_LIMIT:-2048m}
+    cpus: ${ODOO_CPU_LIMIT:-2.5}
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8069/web/health || exit 1"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - odoo-net
+
+  # Adminer bersifat OPSIONAL (tidak jalan default untuk menghemat RAM).
+  # Jalankan dengan: docker compose --profile tools up -d
+  adminer:
+    image: adminer:4-standalone
+    container_name: ${COMPOSE_PROJECT_NAME:-corp_odoo18}_adminer
+    restart: unless-stopped
+    profiles: ["tools"]
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${ADMINER_PORT:-8080}:8080"
+    environment:
+      ADMINER_DEFAULT_SERVER: db
+      ADMINER_DESIGN: nette
+    mem_limit: 128m
+    cpus: 0.5
+    networks:
+      - odoo-net
+
+volumes:
+  odoo-web-data:
+  odoo-db-data:
+
+networks:
+  odoo-net:
+    driver: bridge

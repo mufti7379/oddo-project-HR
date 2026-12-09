@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_corp_hr_leave_request_list" model="ir.ui.view">
+        <field name="name">corp.hr.leave.request.list</field>
+        <field name="model">corp.hr.leave.request</field>
+        <field name="arch" type="xml">
+            <list string="Pengajuan Cuti" decoration-success="state == 'approved'" decoration-danger="state == 'rejected'">
+                <field name="name"/>
+                <field name="employee_id"/>
+                <field name="department_id"/>
+                <field name="leave_type"/>
+                <field name="date_from"/>
+                <field name="date_to"/>
+                <field name="duration_days" sum="Total Hari"/>
+                <field name="state" widget="badge" decoration-info="state == 'submitted'" decoration-success="state == 'approved'" decoration-danger="state == 'rejected'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_corp_hr_leave_request_form" model="ir.ui.view">
+        <field name="name">corp.hr.leave.request.form</field>
+        <field name="model">corp.hr.leave.request</field>
+        <field name="arch" type="xml">
+            <form string="Pengajuan Cuti">
+                <header>
+                    <button name="action_submit" type="object" string="Ajukan Cuti" class="oe_highlight" invisible="state != 'draft'"/>
+                    <button name="action_approve" type="object" string="Setujui" class="oe_highlight" groups="corp_base.group_corp_approver" invisible="state != 'submitted'"/>
+                    <button name="action_reject" type="object" string="Tolak" class="btn-danger" groups="corp_base.group_corp_approver" invisible="state != 'submitted'"/>
+                    <button name="action_reset_draft" type="object" string="Kembalikan ke Draft" invisible="state not in ('rejected', 'cancelled')"/>
+                    <button name="action_cancel" type="object" string="Batalkan" invisible="state in ('cancelled', 'rejected')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,submitted,approved"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="employee_id" readonly="state != 'draft'"/>
+                            <field name="department_id"/>
+                            <field name="leave_type" readonly="state != 'draft'"/>
+                        </group>
+                        <group>
+                            <field name="date_from" readonly="state != 'draft'"/>
+                            <field name="date_to" readonly="state != 'draft'"/>
+                            <field name="duration_days"/>
+                            <field name="approved_by" invisible="not approved_by"/>
+                            <field name="approved_date" invisible="not approved_date"/>
+                        </group>
+                    </group>
+                    <group string="Alasan Cuti">
+                        <field name="reason" nolabel="1" readonly="state != 'draft'" placeholder="Jelaskan alasan pengajuan cuti..."/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_corp_hr_leave_request" model="ir.actions.act_window">
+        <field name="name">Pengajuan Cuti</field>
+        <field name="res_model">corp.hr.leave.request</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem
+        id="menu_corp_hr_root"
+        name="HR &amp; Lembur"
+        parent="corp_base.menu_corp_root"
+        sequence="30"
+        groups="corp_base.group_corp_user"
+    />
+
+    <menuitem
+        id="menu_corp_hr_leave"
+        name="Pengajuan Cuti"
+        parent="menu_corp_hr_root"
+        action="action_corp_hr_leave_request"
+        sequence="10"
+        groups="corp_base.group_corp_user"
+    />
+</odoo>
