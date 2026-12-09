@@ -43,7 +43,6 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: corp-odoo18-dev:latest
     container_name: ${COMPOSE_PROJECT_NAME:-corp_odoo18}_app
     restart: unless-stopped
     depends_on:

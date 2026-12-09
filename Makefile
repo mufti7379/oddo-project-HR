@@ -38,7 +38,7 @@ build:
 	docker compose build
 
 up:
-	docker compose up -d
+	docker compose up -d --build
 
 down:
 	docker compose --profile tools --profile tunnel down
@@ -68,7 +68,7 @@ tunnel-up:
 		echo "ERROR: CLOUDFLARE_TUNNEL_TOKEN belum diisi di file .env"; \
 		exit 1; \
 	fi
-	ODOO_CONF_FILE=./config/odoo.tunnel.conf docker compose --profile tunnel up -d db odoo cloudflared
+	ODOO_CONF_FILE=./config/odoo.tunnel.conf docker compose --profile tunnel up -d --build db odoo cloudflared
 	@echo "Cloudflare Tunnel aktif (Odoo menggunakan config/odoo.tunnel.conf: proxy_mode=True, list_db=False)."
 
 tunnel-down:

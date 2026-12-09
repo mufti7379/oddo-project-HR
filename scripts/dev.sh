@@ -51,7 +51,7 @@ case "${1:-help}" in
       echo "ERROR: CLOUDFLARE_TUNNEL_TOKEN belum diisi di file .env"
       exit 1
     fi
-    ODOO_CONF_FILE=./config/odoo.tunnel.conf docker compose --profile tunnel up -d db odoo cloudflared
+    ODOO_CONF_FILE=./config/odoo.tunnel.conf docker compose --profile tunnel up -d --build db odoo cloudflared
     echo "Cloudflare Tunnel aktif (proxy_mode=True, list_db=False)."
     ;;
   tunnel-down)
