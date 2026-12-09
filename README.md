@@ -29,6 +29,7 @@ corp_base (depends: base, mail)
 | **Odoo 18 (`odoo`)** | `workers = 0` (threaded dev mode), `max_cron_threads = 1`, `mem_limit: 2048m`, `cpus: 2.5` | ~450 – 650 MB |
 | **PostgreSQL 16 Alpine (`db`)** | `shared_buffers=256MB`, `effective_cache_size=768MB`, `work_mem=8MB`, `mem_limit: 1024m` | ~150 – 250 MB |
 | **Adminer (`adminer`)** | Menggunakan Docker Compose `profiles: ["tools"]` (mati secara default) | 0 MB (saat off) / ~40 MB (saat on) |
+| **Cloudflare Tunnel (`cloudflared`)** | Menggunakan Docker Compose `profiles: ["tunnel"]` (mati secara default) | 0 MB (saat off) / ~30 MB (saat on) |
 
 Total penggunaan RAM normal sekitar **600 – 900 MB**, sehingga tersisa ruang luas untuk MX Linux (XFCE/Fluxbox), browser, dan code editor (VS Code / Neovim).
 
@@ -94,6 +95,27 @@ make tools-up     # Buka http://localhost:8080 (Server: db, User: odoo)
 make tools-down   # Matikan kembali untuk menghemat RAM
 ```
 
+### 4. Akses Publik via Cloudflare Tunnel
+Project ini sudah menyediakan service `cloudflared` (profile `tunnel`) dan konfigurasi khusus publik `config/odoo.tunnel.conf` (`proxy_mode = True`, `list_db = False`).
+
+1. **Buat Tunnel di Cloudflare Zero Trust Dashboard**:
+   - Masuk ke **Networks -> Tunnels -> Create a tunnel (Cloudflared)**.
+   - Salin **Tunnel Token** ke file `.env` pada variabel `CLOUDFLARE_TUNNEL_TOKEN`.
+   - Pada tab **Public Hostname**, tambahkan domain Anda (misal `erp.domainanda.com`) dengan target:
+     - **Service Type**: `HTTP`
+     - **URL**: `odoo:8069`
+   - *(Opsional jika nanti mengubah `workers > 0`: tambahkan 1 route lagi dengan Path `websocket` -> `http://odoo:8072`.)*
+2. **Checklist Keamanan Wajib Sebelum Publik**:
+   - Ubah password login user `admin` di dalam Odoo.
+   - Ganti `admin_passwd` di `config/odoo.tunnel.conf` dan `POSTGRES_PASSWORD` di `.env`.
+   - *(Disarankan)* Aktifkan **Cloudflare Access** (misal login OTP email kantor) jika hanya untuk akses internal/demo.
+3. **Nyalakan / Matikan Tunnel**:
+   ```bash
+   make tunnel-up      # atau: ./scripts/dev.sh tunnel-up
+   make tunnel-logs    # cek status koneksi tunnel
+   make tunnel-down    # matikan tunnel & kembali ke config/odoo.conf lokal
+   ```
+
 ---
 
 ## Skenario Uji Cepat Setelah Install
@@ -116,6 +138,9 @@ make tools-down   # Matikan kembali untuk menghemat RAM
 | `make init-db` | `./scripts/dev.sh init-db` | Buat DB `corp_dev` & install seluruh 4 modul custom |
 | `make upgrade MODULE=<nama>` | `./scripts/dev.sh upgrade <nama>` | Upgrade 1 modul setelah mengubah field/XML/CSV |
 | `make upgrade-all` | `./scripts/dev.sh upgrade` | Upgrade seluruh 4 modul custom |
+| `make tools-up` / `tools-down` | `./scripts/dev.sh tools-up` / `tools-down` | Nyalakan / matikan Adminer (port 8080) |
+| `make tunnel-up` / `tunnel-down` | `./scripts/dev.sh tunnel-up` / `tunnel-down` | Nyalakan / matikan Cloudflare Tunnel (mode publik aman) |
+| `make tunnel-logs` | `./scripts/dev.sh tunnel-logs` | Pantau log koneksi Cloudflare Tunnel |
 | `make logs` | `./scripts/dev.sh logs` | Pantau log Odoo realtime |
 | `make stats` | `./scripts/dev.sh stats` | Pantau konsumsi RAM & CPU container |
 | `make shell` | — | Buka Odoo Python shell (`odoo shell`) |
@@ -144,7 +169,8 @@ oddo-project1/
 ├── README.md
 ├── docker-compose.yml
 ├── config/
-│   └── odoo.conf
+│   ├── odoo.conf
+│   └── odoo.tunnel.conf
 ├── scripts/
 │   └── dev.sh
 └── addons/

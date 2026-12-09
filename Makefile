@@ -1,4 +1,4 @@
-.PHONY: help setup build up down restart logs ps stats tools-up tools-down init-db upgrade upgrade-all shell psql backup-db
+.PHONY: help setup build up down restart logs ps stats tools-up tools-down tunnel-up tunnel-down tunnel-logs init-db upgrade upgrade-all shell psql backup-db
 
 -include .env
 export
@@ -19,6 +19,9 @@ help:
 	@echo "  make stats                  Cek konsumsi RAM & CPU container"
 	@echo "  make tools-up               Nyalakan Adminer (port 8080) saat dibutuhkan"
 	@echo "  make tools-down             Matikan Adminer untuk hemat RAM"
+	@echo "  make tunnel-up              Aktifkan Cloudflare Tunnel (mode publik aman)"
+	@echo "  make tunnel-down            Matikan Cloudflare Tunnel & kembali ke mode dev lokal"
+	@echo "  make tunnel-logs            Pantau log Cloudflare Tunnel"
 	@echo "  make init-db                Buat DB $(DB_NAME) & install 4 modul custom"
 	@echo "  make upgrade MODULE=<nama>  Upgrade modul tertentu (default: corp_base)"
 	@echo "  make upgrade-all            Upgrade semua 4 modul custom"
@@ -38,7 +41,7 @@ up:
 	docker compose up -d
 
 down:
-	docker compose --profile tools down
+	docker compose --profile tools --profile tunnel down
 
 restart:
 	docker compose restart odoo
@@ -59,6 +62,23 @@ tools-up:
 tools-down:
 	docker compose --profile tools stop adminer
 	docker compose --profile tools rm -f adminer
+
+tunnel-up:
+	@if [ -z "$$CLOUDFLARE_TUNNEL_TOKEN" ]; then \
+		echo "ERROR: CLOUDFLARE_TUNNEL_TOKEN belum diisi di file .env"; \
+		exit 1; \
+	fi
+	ODOO_CONF_FILE=./config/odoo.tunnel.conf docker compose --profile tunnel up -d db odoo cloudflared
+	@echo "Cloudflare Tunnel aktif (Odoo menggunakan config/odoo.tunnel.conf: proxy_mode=True, list_db=False)."
+
+tunnel-down:
+	docker compose --profile tunnel stop cloudflared
+	docker compose --profile tunnel rm -f cloudflared
+	ODOO_CONF_FILE=./config/odoo.conf docker compose up -d odoo
+	@echo "Cloudflare Tunnel dimatikan. Odoo kembali ke mode dev lokal (config/odoo.conf)."
+
+tunnel-logs:
+	docker compose --profile tunnel logs -f --tail=100 cloudflared
 
 init-db:
 	docker compose exec odoo odoo -d $(DB_NAME) -i $(ALL_MODULES) --without-demo=all --stop-after-init

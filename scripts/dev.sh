@@ -26,7 +26,7 @@ case "${1:-help}" in
     echo "Odoo 18 aktif di http://localhost:${ODOO_PORT:-8069}"
     ;;
   down)
-    docker compose --profile tools down
+    docker compose --profile tools --profile tunnel down
     ;;
   init-db)
     docker compose exec odoo odoo -d "$DB_NAME" -i "$ALL_MODULES" --without-demo=all --stop-after-init
@@ -46,6 +46,23 @@ case "${1:-help}" in
     docker compose --profile tools stop adminer
     docker compose --profile tools rm -f adminer
     ;;
+  tunnel-up)
+    if [ -z "${CLOUDFLARE_TUNNEL_TOKEN:-}" ]; then
+      echo "ERROR: CLOUDFLARE_TUNNEL_TOKEN belum diisi di file .env"
+      exit 1
+    fi
+    ODOO_CONF_FILE=./config/odoo.tunnel.conf docker compose --profile tunnel up -d db odoo cloudflared
+    echo "Cloudflare Tunnel aktif (proxy_mode=True, list_db=False)."
+    ;;
+  tunnel-down)
+    docker compose --profile tunnel stop cloudflared
+    docker compose --profile tunnel rm -f cloudflared
+    ODOO_CONF_FILE=./config/odoo.conf docker compose up -d odoo
+    echo "Cloudflare Tunnel dimatikan. Odoo kembali ke mode dev lokal."
+    ;;
+  tunnel-logs)
+    docker compose --profile tunnel logs -f --tail=100 cloudflared
+    ;;
   logs)
     docker compose logs -f --tail=100 odoo
     ;;
@@ -53,6 +70,6 @@ case "${1:-help}" in
     docker stats --no-stream
     ;;
   *)
-    echo "Penggunaan: ./scripts/dev.sh {setup|up|down|init-db|upgrade [modul]|tools-up|tools-down|logs|stats}"
+    echo "Penggunaan: ./scripts/dev.sh {setup|up|down|init-db|upgrade [modul]|tools-up|tools-down|tunnel-up|tunnel-down|tunnel-logs|logs|stats}"
     ;;
 esac

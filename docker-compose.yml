@@ -61,7 +61,7 @@ services:
     command: ["--dev=reload,qweb,werkzeug,xml"]
     volumes:
       - odoo-web-data:/var/lib/odoo
-      - ./config:/etc/odoo:ro
+      - ${ODOO_CONF_FILE:-./config/odoo.conf}:/etc/odoo/odoo.conf:ro
       - ./addons:/mnt/extra-addons
       - ./backups:/mnt/backups
     mem_limit: ${ODOO_MEM_LIMIT:-2048m}
@@ -92,6 +92,22 @@ services:
       ADMINER_DESIGN: nette
     mem_limit: 128m
     cpus: 0.5
+    networks:
+      - odoo-net
+
+  # Cloudflare Tunnel bersifat OPSIONAL (tidak jalan default untuk menghemat RAM).
+  # Jalankan dengan: make tunnel-up  (atau docker compose --profile tunnel up -d cloudflared)
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: ${COMPOSE_PROJECT_NAME:-corp_odoo18}_tunnel
+    restart: unless-stopped
+    profiles: ["tunnel"]
+    command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    depends_on:
+      odoo:
+        condition: service_healthy
+    mem_limit: 64m
+    cpus: 0.25
     networks:
       - odoo-net
 
