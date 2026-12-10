@@ -43,7 +43,8 @@
                         </group>
                         <group>
                             <field name="hours" readonly="state != 'draft'"/>
-                            <field name="hourly_rate" widget="monetary" readonly="state != 'draft'"/>
+                            <field name="can_edit_hourly_rate" invisible="1"/>
+                            <field name="hourly_rate" widget="monetary" readonly="state != 'draft' or not can_edit_hourly_rate"/>
                             <field name="multiplier"/>
                             <field name="total_allowance" widget="monetary"/>
                             <field name="currency_id" invisible="1"/>

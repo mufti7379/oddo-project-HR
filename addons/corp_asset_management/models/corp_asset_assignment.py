@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 from odoo import api, fields, models, _
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, ValidationError
 
 
 class CorpAssetAssignment(models.Model):
@@ -75,6 +75,19 @@ class CorpAssetAssignment(models.Model):
         copy=False,
     )
 
+    _DRAFT_LOCKED_FIELDS = {
+        "asset_id",
+        "employee_id",
+        "date_assigned",
+        "condition_out",
+    }
+
+    @api.constrains("date_assigned", "expected_return_date")
+    def _check_dates(self):
+        for rec in self:
+            if rec.date_assigned and rec.expected_return_date and rec.expected_return_date < rec.date_assigned:
+                raise ValidationError(_("Rencana tanggal kembali tidak boleh lebih awal dari tanggal serah terima."))
+
     @api.model_create_multi
     def create(self, vals_list):
         seq = self.env["ir.sequence"]
@@ -83,7 +96,24 @@ class CorpAssetAssignment(models.Model):
                 vals["name"] = seq.next_by_code("corp.asset.assignment") or _("New")
         return super().create(vals_list)
 
+    def write(self, vals):
+        if not self.env.su and self._DRAFT_LOCKED_FIELDS.intersection(vals):
+            for rec in self:
+                if rec.state != "draft":
+                    raise UserError(_("Data utama serah terima hanya dapat diubah saat berstatus Draft."))
+        return super().write(vals)
+
+    def unlink(self):
+        for rec in self:
+            if rec.state not in ("draft", "cancelled"):
+                raise UserError(_("Hanya dokumen serah terima berstatus Draft atau Dibatalkan yang dapat dihapus."))
+        return super().unlink()
+
     def action_handover(self):
+        self._check_corp_group(
+            "corp_base.group_corp_approver",
+            _("Anda tidak memiliki hak akses untuk mengonfirmasi serah terima aset."),
+        )
         for rec in self:
             if rec.state != "draft":
                 raise UserError(_("Hanya dokumen Draft yang bisa diserahterimakan."))
@@ -96,6 +126,7 @@ class CorpAssetAssignment(models.Model):
                 {
                     "state": "assigned",
                     "current_employee_id": rec.employee_id.id,
+                    "condition": rec.condition_out,
                 }
             )
             rec._log_corp_audit(
@@ -105,6 +136,10 @@ class CorpAssetAssignment(models.Model):
             )
 
     def action_return(self):
+        self._check_corp_group(
+            "corp_base.group_corp_approver",
+            _("Anda tidak memiliki hak akses untuk mencatat pengembalian aset."),
+        )
         for rec in self:
             if rec.state != "active":
                 raise UserError(_("Hanya peminjaman aktif yang bisa dikembalikan."))
@@ -130,7 +165,12 @@ class CorpAssetAssignment(models.Model):
             )
 
     def action_cancel(self):
+        self._check_corp_group(
+            "corp_base.group_corp_approver",
+            _("Anda tidak memiliki hak akses untuk membatalkan serah terima aset."),
+        )
         for rec in self:
             if rec.state != "draft":
                 raise UserError(_("Hanya dokumen Draft yang bisa dibatalkan."))
             rec.write({"state": "cancelled"})
+            rec._log_corp_audit("cancel", summary=f"Serah terima dibatalkan: {rec.name}")

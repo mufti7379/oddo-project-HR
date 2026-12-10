@@ -37,7 +37,7 @@
             <field name="name">PR Nilai Tinggi (&gt; 10 Juta - Level 1 &amp; 2)</field>
             <field name="sequence">20</field>
             <field name="document_type">purchase_request</field>
-            <field name="min_amount">10000001</field>
+            <field name="min_amount">10000000</field>
             <field name="max_amount">0</field>
             <field name="approver_level1_id" ref="base.user_admin"/>
             <field name="require_level2" eval="True"/>

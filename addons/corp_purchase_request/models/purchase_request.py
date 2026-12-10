@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 from odoo import api, fields, models, _
 from odoo.exceptions import AccessError, UserError, ValidationError
+from odoo.tools import date_utils
 
 
 class CorpPurchaseRequest(models.Model):
@@ -160,11 +161,50 @@ class CorpPurchaseRequest(models.Model):
                 vals["name"] = seq.next_by_code("corp.purchase.request") or _("New")
         return super().create(vals_list)
 
+    _DRAFT_LOCKED_FIELDS = {
+        "requester_id",
+        "cost_center_id",
+        "company_id",
+        "date_request",
+        "date_required",
+        "priority",
+        "justification",
+        "line_ids",
+    }
+
+    def write(self, vals):
+        if not self.env.su and self._DRAFT_LOCKED_FIELDS.intersection(vals):
+            for rec in self:
+                if rec.state != "draft":
+                    raise UserError(_("Dokumen PR hanya dapat diubah saat berstatus Draft."))
+        return super().write(vals)
+
     def unlink(self):
         for rec in self:
             if rec.state not in ("draft", "cancelled"):
                 raise UserError(_("Hanya PR berstatus Draft atau Dibatalkan yang dapat dihapus."))
         return super().unlink()
+
+    def _check_cost_center_budget(self):
+        self.ensure_one()
+        cc = self.cost_center_id
+        if not cc or cc.budget_limit <= 0:
+            return False, 0.0
+        ref_date = self.date_request or fields.Date.context_today(self)
+        month_start = date_utils.start_of(ref_date, "month")
+        month_end = date_utils.end_of(ref_date, "month")
+        other_prs = self.search(
+            [
+                ("id", "!=", self.id),
+                ("cost_center_id", "=", cc.id),
+                ("company_id", "=", self.company_id.id),
+                ("date_request", ">=", month_start),
+                ("date_request", "<=", month_end),
+                ("state", "in", ("to_approve_l1", "to_approve_l2", "approved", "po_created")),
+            ]
+        )
+        projected = sum(other_prs.mapped("amount_total")) + self.amount_total
+        return projected > cc.budget_limit, projected
 
     def action_submit(self):
         threshold = float(
@@ -172,7 +212,10 @@ class CorpPurchaseRequest(models.Model):
             .sudo()
             .get_param("corp_base.pr_level2_threshold", default="10000000")
         )
+        is_manager = self.env.user.has_group("corp_base.group_corp_manager")
         for rec in self:
+            if rec.requester_id != self.env.user and not is_manager:
+                raise AccessError(_("Hanya pemohon atau Manager yang dapat mengajukan PR ini."))
             if rec.state != "draft":
                 raise UserError(_("Hanya dokumen Draft yang bisa diajukan."))
             if not rec.line_ids:
@@ -199,13 +242,25 @@ class CorpPurchaseRequest(models.Model):
                     }
                 )
             rec.write(vals)
+            budget_exceeded, projected = rec._check_cost_center_budget()
+            audit_notes = f"Estimasi total: {rec.amount_total}"
+            if budget_exceeded:
+                warning_msg = _(
+                    "Peringatan Anggaran: Proyeksi pengeluaran bulan ini untuk Cost Center %s "
+                    "(%s) melebihi batas anggaran bulanan (%s).",
+                    rec.cost_center_id.display_name,
+                    projected,
+                    rec.cost_center_id.budget_limit,
+                )
+                rec.message_post(body=warning_msg)
+                audit_notes += f" | MELEBIHI ANGGARAN ({projected} > {rec.cost_center_id.budget_limit})"
             if rec.approver_level1_id:
                 rec.activity_schedule(
                     "mail.mail_activity_data_todo",
                     user_id=rec.approver_level1_id.id,
                     summary=_("Review Approval Level 1: %s", rec.name),
                 )
-            rec._log_corp_audit("submit", notes=f"Estimasi total: {rec.amount_total}")
+            rec._log_corp_audit("submit", notes=audit_notes)
 
     def _check_approver_access(self, level):
         self.ensure_one()
@@ -238,6 +293,7 @@ class CorpPurchaseRequest(models.Model):
                     "approved_l1_date": fields.Datetime.now(),
                 }
             )
+            rec._close_corp_activities(feedback=_("Disetujui Level 1 oleh %s", self.env.user.name))
             if next_state == "to_approve_l2" and rec.approver_level2_id:
                 rec.activity_schedule(
                     "mail.mail_activity_data_todo",
@@ -258,12 +314,15 @@ class CorpPurchaseRequest(models.Model):
                     "approved_l2_date": fields.Datetime.now(),
                 }
             )
+            rec._close_corp_activities(feedback=_("Disetujui final Level 2 oleh %s", self.env.user.name))
             rec._log_corp_audit("approve_l2", notes="Disetujui final oleh Level 2.")
 
     def action_open_reject_wizard(self):
         self.ensure_one()
         if self.state not in ("to_approve_l1", "to_approve_l2"):
             raise UserError(_("Hanya PR yang menunggu approval yang dapat ditolak."))
+        level = 1 if self.state == "to_approve_l1" else 2
+        self._check_approver_access(level=level)
         return {
             "name": _("Tolak Purchase Request"),
             "type": "ir.actions.act_window",
@@ -275,6 +334,10 @@ class CorpPurchaseRequest(models.Model):
 
     def action_open_create_po_wizard(self):
         self.ensure_one()
+        self._check_corp_group(
+            "corp_base.group_corp_approver",
+            _("Anda tidak memiliki hak akses untuk mengonversi PR menjadi Purchase Order."),
+        )
         if self.state != "approved":
             raise UserError(_("Hanya PR yang sudah disetujui yang dapat dikonversi menjadi PO."))
         return {
@@ -287,25 +350,40 @@ class CorpPurchaseRequest(models.Model):
         }
 
     def action_cancel(self):
+        is_manager = self.env.user.has_group("corp_base.group_corp_manager")
         for rec in self:
             if rec.state == "po_created":
                 raise UserError(_("PR yang sudah dibuatkan PO tidak dapat dibatalkan langsung."))
+            if rec.state == "approved" and not is_manager:
+                raise AccessError(_("Hanya Manager/Admin yang dapat membatalkan PR yang sudah disetujui."))
+            if rec.requester_id != self.env.user and not is_manager:
+                raise AccessError(_("Anda tidak memiliki hak akses untuk membatalkan PR ini."))
             rec.write({"state": "cancelled"})
+            rec._close_corp_activities(feedback=_("PR dibatalkan oleh %s", self.env.user.name))
             rec._log_corp_audit("cancel", notes="Purchase Request dibatalkan.")
 
     def action_reset_draft(self):
+        is_manager = self.env.user.has_group("corp_base.group_corp_manager")
         for rec in self:
+            if rec.requester_id != self.env.user and not is_manager:
+                raise AccessError(_("Hanya pemohon atau Manager yang dapat mengembalikan PR ke Draft."))
             if rec.state not in ("rejected", "cancelled"):
                 raise UserError(_("Hanya PR yang ditolak atau dibatalkan yang bisa dikembalikan ke Draft."))
             rec.write(
                 {
                     "state": "draft",
+                    "approval_rule_id": False,
+                    "approver_level1_id": False,
+                    "require_level2": False,
+                    "approver_level2_id": False,
+                    "rejection_reason": False,
                     "approved_l1_by": False,
                     "approved_l1_date": False,
                     "approved_l2_by": False,
                     "approved_l2_date": False,
                 }
             )
+            rec._log_corp_audit("other", summary=f"PR dikembalikan ke Draft: {rec.name}")
 
     def action_view_purchase_orders(self):
         self.ensure_one()
@@ -377,3 +455,27 @@ class CorpPurchaseRequestLine(models.Model):
                 raise ValidationError(_("Quantity harus lebih besar dari 0."))
             if line.estimated_unit_price < 0:
                 raise ValidationError(_("Estimasi harga tidak boleh negatif."))
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        if not self.env.su:
+            pr_model = self.env["corp.purchase.request"]
+            for vals in vals_list:
+                req_id = vals.get("request_id")
+                if req_id and pr_model.browse(req_id).state != "draft":
+                    raise UserError(_("Baris barang hanya dapat ditambahkan saat PR berstatus Draft."))
+        return super().create(vals_list)
+
+    def write(self, vals):
+        if not self.env.su:
+            for line in self:
+                if line.request_id.state != "draft":
+                    raise UserError(_("Baris barang hanya dapat diubah saat PR berstatus Draft."))
+        return super().write(vals)
+
+    def unlink(self):
+        if not self.env.su:
+            for line in self:
+                if line.request_id.state != "draft":
+                    raise UserError(_("Baris barang hanya dapat dihapus saat PR berstatus Draft."))
+        return super().unlink()

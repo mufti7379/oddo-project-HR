@@ -109,18 +109,39 @@ class CorpAsset(models.Model):
         for rec in self:
             rec.display_name = f"[{rec.code}] {rec.name}" if rec.code else rec.name
 
+    def unlink(self):
+        for rec in self:
+            if rec.state in ("assigned", "maintenance"):
+                raise UserError(
+                    _("Aset yang sedang dipinjam atau dalam maintenance tidak dapat dihapus.")
+                )
+        return super().unlink()
+
     def action_set_retired(self):
+        self._check_corp_group(
+            "corp_base.group_corp_manager",
+            _("Hanya Manager/Admin yang dapat menonaktifkan aset."),
+        )
         for rec in self:
             if rec.state == "assigned":
                 raise UserError(_("Kembalikan aset dari karyawan terlebih dahulu sebelum menonaktifkan aset."))
+            if rec.state == "maintenance":
+                raise UserError(_("Selesaikan atau batalkan maintenance aset terlebih dahulu sebelum menonaktifkan aset."))
             rec.write({"state": "retired"})
             rec._log_corp_audit("other", summary=f"Aset dinonaktifkan: {rec.code}")
 
     def action_set_available(self):
+        self._check_corp_group(
+            "corp_base.group_corp_manager",
+            _("Hanya Manager/Admin yang dapat mengaktifkan kembali aset."),
+        )
         for rec in self:
+            if rec.state != "retired":
+                raise UserError(_("Hanya aset berstatus Nonaktif / Afkir yang dapat diaktifkan kembali."))
             if rec.current_employee_id:
                 raise UserError(_("Aset masih tercatat dipinjam oleh %s.", rec.current_employee_id.name))
             rec.write({"state": "available"})
+            rec._log_corp_audit("other", summary=f"Aset diaktifkan kembali: {rec.code}")
 
     def action_view_assignments(self):
         self.ensure_one()

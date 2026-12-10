@@ -1,0 +1,6 @@
+# Override khusus mode publik Cloudflare Tunnel.
+# Menonaktifkan flag --dev=reload,qweb,werkzeug,xml agar Werkzeug debugger
+# dan auto-reload tidak terekspos ke publik.
+services:
+  odoo:
+    command: ["odoo"]

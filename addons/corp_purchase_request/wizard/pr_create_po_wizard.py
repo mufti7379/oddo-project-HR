@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 from odoo import fields, models, _
-from odoo.exceptions import UserError
+from odoo.exceptions import AccessError, UserError
 
 
 class CorpPrCreatePoWizard(models.TransientModel):
@@ -12,11 +12,16 @@ class CorpPrCreatePoWizard(models.TransientModel):
         string="Purchase Request",
         required=True,
     )
+    company_id = fields.Many2one(
+        "res.company",
+        related="request_id.company_id",
+        readonly=True,
+    )
     partner_id = fields.Many2one(
         "res.partner",
         string="Vendor / Supplier",
         required=True,
-        domain=[("supplier_rank", ">=", 0)],
+        domain="['|', ('company_id', '=', False), ('company_id', '=', company_id)]",
     )
     date_order = fields.Datetime(
         string="Tanggal Order",
@@ -26,9 +31,17 @@ class CorpPrCreatePoWizard(models.TransientModel):
 
     def action_create_po(self):
         self.ensure_one()
+        if not self.env.user.has_group("corp_base.group_corp_approver"):
+            raise AccessError(_("Anda tidak memiliki hak akses untuk membuat Purchase Order dari PR."))
+        if not self.env.user.has_group("purchase.group_purchase_user"):
+            raise AccessError(
+                _("Anda membutuhkan hak akses modul Purchase (User/Administrator) untuk membuat Purchase Order.")
+            )
         pr = self.request_id
         if pr.state != "approved":
             raise UserError(_("Hanya PR yang sudah disetujui yang bisa dikonversi menjadi PO."))
+        if not pr.line_ids:
+            raise UserError(_("PR tidak memiliki baris barang/jasa untuk dikonversi menjadi PO."))
 
         po_lines = []
         for line in pr.line_ids:

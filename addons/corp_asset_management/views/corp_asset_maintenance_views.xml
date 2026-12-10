@@ -26,7 +26,7 @@
                 <header>
                     <button name="action_start" type="object" string="Mulai Maintenance" class="oe_highlight" groups="corp_base.group_corp_approver" invisible="state != 'scheduled'"/>
                     <button name="action_done" type="object" string="Selesai" class="oe_highlight" groups="corp_base.group_corp_approver" invisible="state != 'in_progress'"/>
-                    <button name="action_cancel" type="object" string="Batalkan" invisible="state in ('done', 'cancelled')"/>
+                    <button name="action_cancel" type="object" string="Batalkan" groups="corp_base.group_corp_approver" invisible="state in ('done', 'cancelled')"/>
                     <field name="state" widget="statusbar" statusbar_visible="scheduled,in_progress,done"/>
                 </header>
                 <sheet>
@@ -44,6 +44,7 @@
                         <group>
                             <field name="date_scheduled" readonly="state != 'scheduled'"/>
                             <field name="date_completed"/>
+                            <field name="condition_after" invisible="state == 'scheduled'" readonly="state == 'done'"/>
                             <field name="cost" widget="monetary" readonly="state == 'done'"/>
                             <field name="currency_id" invisible="1"/>
                         </group>

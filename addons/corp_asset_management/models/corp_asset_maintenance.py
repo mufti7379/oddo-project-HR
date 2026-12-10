@@ -2,7 +2,7 @@
 from datetime import timedelta
 
 from odoo import api, fields, models, _
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, ValidationError
 
 
 class CorpAssetMaintenance(models.Model):
@@ -58,6 +58,16 @@ class CorpAssetMaintenance(models.Model):
     )
     description = fields.Text(string="Keluhan / Pekerjaan", required=True)
     resolution_notes = fields.Text(string="Hasil Perbaikan")
+    condition_after = fields.Selection(
+        selection=[
+            ("good", "Baik"),
+            ("fair", "Cukup / Minor Wear"),
+            ("poor", "Perlu Perbaikan"),
+            ("damaged", "Rusak Berat"),
+        ],
+        string="Kondisi Setelah Maintenance",
+        default="good",
+    )
     state = fields.Selection(
         selection=[
             ("scheduled", "Dijadwalkan"),
@@ -72,6 +82,18 @@ class CorpAssetMaintenance(models.Model):
         copy=False,
     )
 
+    _SCHEDULED_LOCKED_FIELDS = {
+        "asset_id",
+        "maintenance_type",
+        "date_scheduled",
+    }
+
+    @api.constrains("cost")
+    def _check_cost(self):
+        for rec in self:
+            if rec.cost < 0:
+                raise ValidationError(_("Biaya maintenance tidak boleh negatif."))
+
     @api.model_create_multi
     def create(self, vals_list):
         seq = self.env["ir.sequence"]
@@ -80,22 +102,58 @@ class CorpAssetMaintenance(models.Model):
                 vals["name"] = seq.next_by_code("corp.asset.maintenance") or _("New")
         return super().create(vals_list)
 
+    _DONE_LOCKED_FIELDS = _SCHEDULED_LOCKED_FIELDS | {
+        "vendor_name",
+        "cost",
+        "description",
+        "resolution_notes",
+        "condition_after",
+        "date_completed",
+        "state",
+    }
+
+    def write(self, vals):
+        if not self.env.su:
+            for rec in self:
+                if rec.state == "done" and self._DONE_LOCKED_FIELDS.intersection(vals):
+                    raise UserError(_("Maintenance yang sudah selesai tidak dapat diubah."))
+                if rec.state != "scheduled" and self._SCHEDULED_LOCKED_FIELDS.intersection(vals):
+                    raise UserError(_("Aset, tipe, dan tanggal jadwal hanya dapat diubah saat berstatus Dijadwalkan."))
+        return super().write(vals)
+
+    def unlink(self):
+        for rec in self:
+            if rec.state not in ("scheduled", "cancelled"):
+                raise UserError(_("Hanya jadwal maintenance berstatus Dijadwalkan atau Dibatalkan yang dapat dihapus."))
+        return super().unlink()
+
     def action_start(self):
+        self._check_corp_group(
+            "corp_base.group_corp_approver",
+            _("Anda tidak memiliki hak akses untuk memulai maintenance aset."),
+        )
         for rec in self:
             if rec.state != "scheduled":
                 raise UserError(_("Hanya jadwal maintenance yang bisa dimulai."))
             if rec.asset_id.state == "retired":
                 raise UserError(_("Aset yang sudah nonaktif tidak bisa dilakukan maintenance."))
+            if rec.asset_id.state == "maintenance":
+                raise UserError(_("Aset %s sudah sedang dalam proses maintenance aktif.", rec.asset_id.display_name))
             rec.write({"state": "in_progress"})
             rec.asset_id.write({"state": "maintenance"})
             rec._log_corp_audit("maintenance", summary=f"Mulai maintenance {rec.asset_id.code}")
 
     def action_done(self):
+        self._check_corp_group(
+            "corp_base.group_corp_approver",
+            _("Anda tidak memiliki hak akses untuk menyelesaikan maintenance aset."),
+        )
         for rec in self:
             if rec.state != "in_progress":
                 raise UserError(_("Mulai pekerjaan maintenance terlebih dahulu."))
             today = fields.Date.context_today(rec)
-            rec.write({"state": "done", "date_completed": today})
+            final_cond = rec.condition_after or "good"
+            rec.write({"state": "done", "date_completed": today, "condition_after": final_cond})
 
             interval = rec.asset_id.category_id.maintenance_interval_days or 90
             next_date = today + timedelta(days=interval)
@@ -104,16 +162,21 @@ class CorpAssetMaintenance(models.Model):
                 {
                     "state": restored_state,
                     "next_maintenance_date": next_date,
-                    "condition": "good",
+                    "condition": final_cond,
                 }
             )
+            rec.asset_id._close_corp_activities(feedback=_("Maintenance %s selesai.", rec.name))
             rec._log_corp_audit(
                 "maintenance",
                 summary=f"Maintenance selesai {rec.asset_id.code}",
-                notes=f"Biaya: {rec.cost}. Maintenance berikutnya: {next_date}",
+                notes=f"Kondisi: {final_cond}. Biaya: {rec.cost}. Maintenance berikutnya: {next_date}",
             )
 
     def action_cancel(self):
+        self._check_corp_group(
+            "corp_base.group_corp_approver",
+            _("Anda tidak memiliki hak akses untuk membatalkan maintenance aset."),
+        )
         for rec in self:
             if rec.state == "done":
                 raise UserError(_("Maintenance yang sudah selesai tidak dapat dibatalkan."))
@@ -121,3 +184,4 @@ class CorpAssetMaintenance(models.Model):
                 restored_state = "assigned" if rec.asset_id.current_employee_id else "available"
                 rec.asset_id.write({"state": restored_state})
             rec.write({"state": "cancelled"})
+            rec._log_corp_audit("cancel", summary=f"Maintenance dibatalkan: {rec.name}")

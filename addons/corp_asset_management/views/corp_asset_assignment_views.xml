@@ -24,7 +24,7 @@
                 <header>
                     <button name="action_handover" type="object" string="Konfirmasi Serah Terima" class="oe_highlight" groups="corp_base.group_corp_approver" invisible="state != 'draft'"/>
                     <button name="action_return" type="object" string="Catat Pengembalian" class="oe_highlight" groups="corp_base.group_corp_approver" invisible="state != 'active'"/>
-                    <button name="action_cancel" type="object" string="Batalkan" invisible="state != 'draft'"/>
+                    <button name="action_cancel" type="object" string="Batalkan" groups="corp_base.group_corp_approver" invisible="state != 'draft'"/>
                     <field name="state" widget="statusbar" statusbar_visible="draft,active,returned"/>
                 </header>
                 <sheet>
