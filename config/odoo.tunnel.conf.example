@@ -1,6 +1,7 @@
 [options]
 ; ==============================================================================
 ; Odoo 18 Configuration - Mode Publik via Cloudflare Tunnel
+; Salin file ini menjadi config/odoo.tunnel.conf (atau jalankan: make setup)
 ; Digunakan otomatis saat menjalankan: make tunnel-up / ./scripts/dev.sh tunnel-up
 ; ==============================================================================
 

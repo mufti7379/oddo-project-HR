@@ -31,8 +31,10 @@ help:
 
 setup:
 	@test -f .env || cp .env.example .env
+	@test -f config/odoo.conf || cp config/odoo.conf.example config/odoo.conf
+	@test -f config/odoo.tunnel.conf || cp config/odoo.tunnel.conf.example config/odoo.tunnel.conf
 	@mkdir -p backups
-	@echo "Setup selesai. Silakan cek file .env lalu jalankan: make up"
+	@echo "Setup selesai. Silakan cek .env & config/odoo.conf lalu jalankan: make up"
 
 build:
 	docker compose build
